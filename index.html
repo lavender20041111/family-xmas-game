@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2026 家庭聖誕交換禮物</title>
+<script src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+:root{--red:#b83232;--green:#176b50;--cream:#fffaf0;--ink:#302b28;--gold:#d6a84b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#f7eee0,#fffaf4);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif}
+main{max-width:620px;margin:auto;padding:18px 15px 40px}.hero{background:linear-gradient(135deg,#a92732,#176b50);color:white;border-radius:22px;padding:24px 20px;text-align:center;box-shadow:0 8px 24px #54352222}
+h1{font-size:25px;margin:4px 0 8px}.sub{opacity:.9;font-size:14px}.panel{background:#fff;border:1px solid #eee2d1;border-radius:18px;padding:17px;margin-top:14px;box-shadow:0 4px 14px #50321a0c}
+h2{font-size:18px;margin:0 0 12px}.muted{color:#7c7168;font-size:13px;line-height:1.6}.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>*{flex:1}
+button,select,input{font:inherit;border-radius:12px;padding:12px;border:1px solid #ddd;background:white;width:100%}button{border:0;background:var(--green);color:white;font-weight:700;cursor:pointer;margin-top:8px}button.secondary{background:#eee7dc;color:#463b31}button.red{background:var(--red)}button:disabled{opacity:.45;cursor:not-allowed}
+.status{background:#f5f0e7;padding:10px 12px;border-radius:12px;font-size:14px;margin-top:10px}.gift{border:1px dashed #d9c6a5;border-radius:13px;padding:12px;margin:8px 0;background:#fffdf8}.gift strong{display:block}.number{font-size:35px;font-weight:800;color:var(--red);text-align:center;padding:8px}
+.member{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid #f0e9df}.tag{font-size:12px;border-radius:20px;padding:4px 8px;background:#edf4ef;color:#176b50}
+.hidden{display:none!important}.warning{color:#9c3b2e}.small{font-size:12px}.field{margin:8px 0}.field label{display:block;font-size:13px;margin-bottom:5px}.foot{text-align:center;color:#897d72;font-size:12px;padding:18px}
+</style>
+</head>
+<body><main>
+<div class="hero"><div style="font-size:30px">🎄 🎁 ❄️</div><h1>2026 家庭聖誕交換禮物</h1><div class="sub">五位家人・線上抽籤・驚喜交換</div></div>
+<div class="panel" id="loading">正在連接 LINE，請稍候…</div>
+<div id="app" class="hidden">
+  <div class="panel">
+    <h2>👋 加入家庭遊戲</h2>
+    <div class="muted">請選擇你在這次遊戲中的家庭稱呼。每個 LINE 帳號只能綁定一個名字。</div>
+    <div class="field"><select id="member"></select></div>
+    <button id="joinBtn">加入遊戲</button>
+    <div id="myStatus" class="status">尚未加入</div>
+  </div>
+  <div class="panel">
+    <h2>🎲 我的抽籤</h2>
+    <div class="muted">五位家人各抽一次，號碼不重複。所有人完成後，由主持人公開神秘禮物。</div>
+    <button id="drawBtn" disabled>抽出我的號碼</button>
+    <div id="myNumber" class="number">?</div>
+    <div id="drawStatus" class="muted" style="text-align:center">尚未抽籤</div>
+  </div>
+  <div class="panel">
+    <h2>🎁 神秘禮物</h2><div id="giftList" class="muted">等待主持人公開禮物…</div>
+  </div>
+  <div class="panel">
+    <h2>🔄 禮物交換</h2>
+    <div class="muted">每人最多發出一次邀請；對方可接受或拒絕。接受後雙方不能再交換。拒絕仍會消耗邀請者的機會。</div>
+    <div class="field"><label>邀請哪位家人交換？</label><select id="target"></select></div>
+    <button id="swapBtn" disabled>提出交換邀請</button>
+    <div id="swapList"></div>
+  </div>
+  <div class="panel">
+    <h2>👨‍👩‍👧‍👦 家人進度</h2><div id="people"></div>
+  </div>
+  <div class="panel" id="hostPanel">
+    <h2>🔐 主持人控制台</h2>
+    <div class="muted">只有主持人需要使用。第一次使用請輸入你在 Apps Script 設定的主持人密碼。</div>
+    <div class="field"><input id="hostPin" type="password" placeholder="主持人密碼"></div>
+    <button id="hostLogin">主持人登入</button>
+    <div id="hostControls" class="hidden">
+      <button id="revealBtn">公開五份神秘禮物</button>
+      <button id="finalBtn">公布最終交換結果</button>
+      <button id="resetBtn" class="red">重設遊戲（清除抽籤及交換）</button>
+      <div class="muted warning">重設會清除所有人的加入、抽籤及交換紀錄，請慎用。</div>
+    </div>
+  </div>
+  <div class="foot">祝大家聖誕快樂！❤️ 遊戲狀態會自動更新。</div>
+</div>
+</main>
+<script>
+const LIFF_ID = '2013092753-UjO5OI2N';
+const API_URL = 'https://script.google.com/macros/s/AKfycbzQ3CvlNQY0ljgr9KMXbepyF7BHzWWFxcDkLWDR_jNt2RPJvKGOVy9FdcMUuKehP4KR/exec';
+let sessionToken='', myMember='', hostMode=false, currentState=null;
+const $=id=>document.getElementById(id);
+function jsonp(params){
+ return new Promise((resolve,reject)=>{
+   const cb='cb_'+Date.now()+'_'+Math.floor(Math.random()*1e6);
+   const script=document.createElement('script');
+   const timer=setTimeout(()=>{cleanup();reject(new Error('連線逾時，請稍後重試。'));},15000);
+   function cleanup(){clearTimeout(timer);delete window[cb];script.remove();}
+   window[cb]=data=>{cleanup();data&&data.ok?resolve(data):reject(new Error(data?.error||'操作失敗'));};
+   const qs=new URLSearchParams({...params,callback:cb});
+   script.src=API_URL+'?'+qs.toString();script.onerror=()=>{cleanup();reject(new Error('無法連接遊戲伺服器。'));};
+   document.body.appendChild(script);
+ });
+}
+async function call(action,extra={}){return jsonp({action,session:sessionToken,...extra});}
+function msg(err){alert(err.message||String(err));}
+async function start(){
+ try{
+  if(LIFF_ID.startsWith('請填')) throw new Error('請先在 index.html 填入 LIFF_ID。');
+  if(API_URL.startsWith('請填')) throw new Error('請先在 index.html 填入 Apps Script 網址。');
+  await liff.init({liffId:LIFF_ID});
+  if(!liff.isLoggedIn()){liff.login();return;}
+  const idToken=liff.getIDToken();
+  if(!idToken) throw new Error('未取得 LINE ID Token。請確認 LIFF 已勾選 openid 權限。');
+  const auth=await jsonp({action:'auth',idToken});
+  sessionToken=auth.session;
+  $('loading').classList.add('hidden');$('app').classList.remove('hidden');
+  const names=['奶奶','爸爸','媽媽','佩瑩','信禹'];
+  $('member').innerHTML='<option value="">請選擇你的名字</option>'+names.map(n=>`<option>${n}</option>`).join('');
+  $('target').innerHTML='<option value="">請選擇交換對象</option>'+names.map(n=>`<option>${n}</option>`).join('');
+  $('joinBtn').onclick=async()=>{try{const r=await call('join',{member:$('member').value});myMember=$('member').value;render(r.state);}catch(e){msg(e)}};
+  $('drawBtn').onclick=async()=>{try{const r=await call('draw');render(r.state);$('myNumber').textContent=r.drawnNo;$('drawStatus').textContent='抽籤完成！你的號碼是 '+r.drawnNo;}catch(e){msg(e)}};
+  $('swapBtn').onclick=async()=>{try{const r=await call('swapRequest',{target:$('target').value});render(r.state);alert('交換邀請已送出！');}catch(e){msg(e)}};
+  $('hostLogin').onclick=async()=>{try{const r=await call('hostLogin',{pin:$('hostPin').value});hostMode=true;$('hostControls').classList.remove('hidden');alert('主持人登入成功');}catch(e){msg(e)}};
+  $('revealBtn').onclick=async()=>{try{const r=await call('reveal');render(r.state);}catch(e){msg(e)}};
+  $('finalBtn').onclick=async()=>{try{const r=await call('publishFinal');render(r.state);}catch(e){msg(e)}};
+  $('resetBtn').onclick=async()=>{if(!confirm('確定要清除所有抽籤及交換紀錄嗎？'))return;try{const r=await call('reset');render(r.state);}catch(e){msg(e)}};
+  await refresh();setInterval(refresh,3000);
+ }catch(e){$('loading').textContent='啟動失敗：'+e.message;}
+}
+async function refresh(){try{const r=await call('state');myMember=r.myMember||myMember;if(myMember){$('member').value=myMember;$('member').disabled=true;}render(r.state);}catch(e){$('myStatus').textContent=e.message;}}
+function render(s){
+ currentState=s;
+ if(myMember && s.participants[myMember]) {
+   $('member').value=myMember;$('member').disabled=true;
+   const p=s.participants[myMember];
+   $('myStatus').textContent='已加入：'+myMember;
+   $('drawBtn').disabled=!!p.drawnNo||s.revealed;
+   $('myNumber').textContent=p.drawnNo||'?';
+   $('drawStatus').textContent=p.drawnNo?'抽籤完成！':'尚未抽籤';
+   $('swapBtn').disabled=!s.revealed||!p.drawnNo||p.requested||p.locked;
+ } else {
+   $('drawBtn').disabled=true;$('swapBtn').disabled=true;
+ }
+ $('giftList').innerHTML=s.revealed?s.gifts.map(g=>`<div class="gift"><strong>${g.no} 號｜${esc(g.name)}</strong>${esc(g.detail)}</div>`).join(''):'等待主持人公開禮物…';
+ $('people').innerHTML=s.members.map(n=>{const p=s.participants[n];return `<div class="member"><span>${n}</span><span>${!p?'尚未加入':p.drawnNo?'已抽 '+p.drawnNo+' 號': '已加入、待抽籤'} ${p?.locked?'<span class="tag">已交換</span>':''}</span></div>`}).join('')+`<div class="status">已加入 ${s.joinedCount}/5 位｜已抽籤 ${s.drawnCount}/5 位</div>`;
+ $('swapList').innerHTML=s.swaps.map(x=>{
+  if(x.to===myMember&&x.status==='pending')return `<div class="gift"><strong>${x.from} 邀請你交換禮物</strong><div class="row"><button onclick="respond('${x.id}',true)">接受</button><button class="secondary" onclick="respond('${x.id}',false)">拒絕</button></div></div>`;
+  return `<div class="gift">${x.from} → ${x.to}：${x.status==='pending'?'等待回覆':x.status==='accepted'?'已接受交換':'已拒絕'}</div>`;
+ }).join('')||'<div class="muted">目前沒有交換邀請。</div>';
+ $('target').innerHTML='<option value="">請選擇交換對象</option>'+s.members.filter(n=>n!==myMember).map(n=>`<option>${n}</option>`).join('');
+ if(s.finalPublished){
+  $('giftList').innerHTML+='<div class="status"><strong>🎉 最終禮物歸屬</strong>'+s.members.map(n=>`<div class="member">${n}：${s.gifts.find(g=>g.no===s.participants[n]?.drawnNo)?.name||'尚未抽籤'}</div>`).join('')+'</div>';
+ }
+}
+async function respond(id,accept){try{const r=await call('swapRespond',{swapId:id,accept:String(accept)});render(r.state);}catch(e){msg(e)}}
+function esc(x){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+start();
+</script></body></html>
